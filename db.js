@@ -38,9 +38,11 @@ const ready = pool
     process.exit(1);
   });
 
+// Liefert auch `data` mit (nicht nur die Kurzangaben), damit das Frontend
+// daraus die Vergleichs-Kennzahlen für die Objektliste berechnen kann.
 async function listObjects() {
   await ready;
-  const { rows } = await pool.query("SELECT id, name, created_at, updated_at FROM objects ORDER BY updated_at DESC");
+  const { rows } = await pool.query("SELECT id, name, data, created_at, updated_at FROM objects ORDER BY updated_at DESC");
   return rows;
 }
 

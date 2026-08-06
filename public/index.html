@@ -37,8 +37,24 @@
       <h1>Deine Objekte</h1>
       <button id="btn-new-object" class="btn btn-primary">+ Neues Objekt</button>
     </div>
-    <div id="object-list" class="object-grid">
-      <!-- wird von script.js befüllt -->
+    <div class="table-wrap">
+      <table class="object-table">
+        <thead>
+          <tr>
+            <th class="col-name">Objekt</th>
+            <th class="col-num">Kaufpreis</th>
+            <th class="col-num">€/m²</th>
+            <th class="col-num">Bruttomietrendite</th>
+            <th class="col-num">Eigenkapitalrendite</th>
+            <th class="col-num">Cashflow operativ</th>
+            <th class="col-num">Cashflow n. Steuern</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody id="object-list">
+          <!-- wird von script.js befüllt -->
+        </tbody>
+      </table>
     </div>
     <p id="object-list-empty" class="empty-hint" hidden>Noch keine Objekte gespeichert. Leg mit „+ Neues Objekt“ los.</p>
   </section>

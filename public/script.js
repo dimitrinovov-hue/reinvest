@@ -231,21 +231,79 @@
   // ---------------------------------------------------------------------
   // REST-API: Liste, Speichern, Löschen
   // ---------------------------------------------------------------------
+  function ampelCell(value, fmt, ampelFarbe) {
+    const text = formatValue(value, fmt);
+    const cls = ampelFarbe && ampelFarbe !== "neutral" ? ` ampel-${ampelFarbe}` : "";
+    return `<span class="ampel-cell${cls}">${text}</span>`;
+  }
+
   async function loadObjectList() {
     const res = await fetch("/api/objects");
     const items = await res.json();
     objectListEl.innerHTML = "";
     objectListEmpty.hidden = items.length > 0;
+
     items.forEach((item) => {
-      const card = document.createElement("div");
-      card.className = "object-card";
+      let result = null;
+      try {
+        const data = mergeDeep(ReInvestCalc.defaultInput(), item.data || {});
+        result = ReInvestCalc.compute(data);
+      } catch (err) {
+        console.error("Berechnung für Objekt fehlgeschlagen:", item.name, err);
+      }
+
       const updated = new Date(item.updated_at);
-      card.innerHTML = `
-        <h3>${escapeHtml(item.name)}</h3>
-        <p class="object-meta">Zuletzt bearbeitet: ${updated.toLocaleDateString("de-DE")} ${updated.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</p>
-      `;
-      card.addEventListener("click", () => openObject(item.id));
-      objectListEl.appendChild(card);
+      const tr = document.createElement("tr");
+
+      if (!result) {
+        tr.innerHTML = `
+          <td class="col-name">
+            <span class="obj-name">${escapeHtml(item.name)}</span>
+            <span class="obj-meta">Zuletzt bearbeitet: ${updated.toLocaleDateString("de-DE")}</span>
+          </td>
+          <td colspan="6">Berechnung nicht möglich</td>
+          <td class="col-actions"></td>
+        `;
+      } else {
+        const kaufpreis = Number((item.data && item.data.kaufpreis && item.data.kaufpreis.betrag) || 0);
+        const proQm = result.objekt.kaufpreisProQm;
+        const brutto = result.heute.bruttomietrendite;
+        const ekRendite = result.heute.eigenkapitalrenditeProJahr;
+        const cfOperativ = result.heute.cashflow.cashflowOperativ;
+        const cfNachSteuern = result.heute.cashflow.cashflowNachSteuern;
+        const farben = result.farben || {};
+
+        tr.innerHTML = `
+          <td class="col-name">
+            <span class="obj-name">${escapeHtml(item.name)}</span>
+            <span class="obj-meta">Zuletzt bearbeitet: ${updated.toLocaleDateString("de-DE")} ${updated.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
+          </td>
+          <td>${formatValue(kaufpreis, "currency")}</td>
+          <td>${formatValue(proQm, "currency2")}/m²</td>
+          <td>${ampelCell(brutto, "percent", farben.bruttomietrendite)}</td>
+          <td>${ampelCell(ekRendite, "percent", farben.eigenkapitalrendite)}</td>
+          <td>${ampelCell(cfOperativ, "currency2", farben.cashflowOperativ)}</td>
+          <td>${ampelCell(cfNachSteuern, "currency2", farben.cashflowNachSteuern)}</td>
+          <td class="col-actions">
+            <button type="button" class="row-delete-btn" title="Löschen" data-id="${item.id}">✕</button>
+          </td>
+        `;
+      }
+
+      tr.addEventListener("click", (ev) => {
+        if (ev.target.closest(".row-delete-btn")) return;
+        openObject(item.id);
+      });
+      const delBtn = tr.querySelector(".row-delete-btn");
+      if (delBtn) {
+        delBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          if (!confirm(`Objekt „${item.name}“ wirklich löschen?`)) return;
+          const res = await fetch(`/api/objects/${item.id}`, { method: "DELETE" });
+          if (res.ok) loadObjectList();
+        });
+      }
+      objectListEl.appendChild(tr);
     });
   }
 

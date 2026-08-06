@@ -117,26 +117,80 @@ main { padding: 24px 32px 64px; max-width: 1600px; margin: 0 auto; }
 .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 81, 95, 0.35); }
 .btn-danger:hover { background: rgba(244, 81, 95, 0.22); }
 
-/* ---------- Objektliste ---------- */
-.object-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.object-card {
+/* ---------- Objektliste: Vergleichstabelle ---------- */
+.table-wrap {
   background: var(--card);
   border: 1px solid var(--card-border);
   border-radius: var(--radius);
-  padding: 18px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.1s ease;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
 }
-.object-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 
-.object-card h3 { margin: 0 0 6px; font-size: 16px; }
-.object-card p { margin: 2px 0; color: var(--text-muted); font-size: 13px; }
-.object-card .object-meta { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+.object-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.object-table thead th {
+  text-align: right;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--card-border);
+}
+.object-table thead th.col-name { text-align: left; }
+.object-table thead th.col-actions { width: 1%; }
+
+.object-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.object-table tbody tr:not(:last-child) td { border-bottom: 1px solid var(--card-border); }
+.object-table tbody tr:hover { background: var(--accent-soft); }
+
+.object-table td {
+  padding: 12px 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.object-table td.col-name {
+  text-align: left;
+  white-space: normal;
+}
+.object-table td.col-name .obj-name { font-weight: 700; color: var(--text); display: block; }
+.object-table td.col-name .obj-meta { font-weight: 400; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+
+.object-table td.col-actions { text-align: center; }
+
+.object-table .ampel-cell {
+  display: inline-block;
+  min-width: 64px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.object-table .ampel-gruen { background: var(--green-soft); color: var(--green); }
+.object-table .ampel-gelb { background: var(--yellow-soft); color: var(--yellow); }
+.object-table .ampel-rot { background: var(--red-soft); color: var(--red); }
+.object-table .ampel-neutral { color: var(--text); }
+
+.row-delete-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1;
+}
+.row-delete-btn:hover { color: var(--red); background: var(--red-soft); }
 
 .empty-hint { color: var(--text-muted); text-align: center; padding: 60px 0; }
 
@@ -396,5 +450,7 @@ output.ampel-rot { background: var(--red-soft); color: var(--red); }
   .invest-table { overflow-x: auto; }
   .invest-row { grid-template-columns: 110px 90px 100px 90px; min-width: 390px; }
 
-  .object-grid { grid-template-columns: 1fr; }
+  .object-table { font-size: 12.5px; }
+  .object-table thead th, .object-table td { padding: 10px 10px; }
+  .object-table td.col-name .obj-meta { display: none; }
 }

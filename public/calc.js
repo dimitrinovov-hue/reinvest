@@ -249,11 +249,15 @@
     let wertJahresanfang = neuerWert;
     let afaKumuliert = 0;
     let nettokaltmiete = nettokaltmieteEffektivHeute;
+    // Eigene Zeitreihe nur für die Wohnfläche (ohne Stellplätze/Sonstiges),
+    // damit "€/m²"-Kennzahlen nicht durch Stellplatzmieten verzerrt werden.
+    let kaltmieteWohnflaeche = Number(miete.kaltmieteGesamt);
     let umlagefaehigKosten = umlagefaehigSumme;
 
     for (let y = 0; y < PROJECTION_YEARS; y++) {
       if (y > 0) {
         nettokaltmiete = nettokaltmiete * (1 + miete.mietsteigerung);
+        kaltmieteWohnflaeche = kaltmieteWohnflaeche * (1 + miete.mietsteigerung);
         umlagefaehigKosten = umlagefaehigKosten * (1 + miete.kostensteigerung);
       }
       const warmmiete = nettokaltmiete + umlagefaehigKosten;
@@ -303,6 +307,7 @@
       jahre.push({
         jahr: kaufjahr + y,
         nettokaltmiete,
+        kaltmieteWohnflaeche,
         umlagefaehigKosten,
         warmmiete,
         wertJahresanfang,
@@ -458,7 +463,7 @@
         jahreNachKauf,
         zielIndexGueltig,
         nettokaltmieteProJahr: nettokaltmieteProJahrZiel,
-        proQmProMonat: wohnflaeche ? jz.nettokaltmiete / wohnflaeche : 0,
+        proQmProMonat: wohnflaeche ? jz.kaltmieteWohnflaeche / wohnflaeche : 0,
         wertDerImmobilie: jz.wertJahresende,
         wertProQm: wohnflaeche ? jz.wertJahresende / wohnflaeche : 0,
         cashflow: jz,

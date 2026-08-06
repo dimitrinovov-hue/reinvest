@@ -1,62 +1,79 @@
-// ReInvest – Datenzugriff (SQLite-Datei, kein separater Datenbankserver nötig)
-// Nutzt Node's eingebautes node:sqlite (ab Node 22) – dadurch entfällt jede
-// native Kompilierung/Zusatzabhängigkeit für die Datenbank.
-const path = require("path");
-const { DatabaseSync } = require("node:sqlite");
+// ReInvest – Datenzugriff
+// Nutzt eine Postgres-Datenbank (z. B. kostenlos bei Neon) statt einer
+// lokalen Datei, damit die gespeicherten Objekte unabhängig vom
+// Hosting-Anbieter dauerhaft erhalten bleiben.
+const { Pool } = require("pg");
 
-const dbPath = path.join(__dirname, "data.sqlite");
-const db = new DatabaseSync(dbPath);
-
-// WAL beschleunigt gleichzeitige Zugriffe; auf manchen Netzwerk-/Container-
-// Dateisystemen wird das nicht unterstützt – dann einfach beim Standard bleiben.
-try {
-  db.exec("PRAGMA journal_mode = WAL");
-} catch (err) {
-  console.warn("Hinweis: WAL-Journal-Modus nicht verfügbar, nutze Standard-Modus.");
+if (!process.env.DATABASE_URL) {
+  console.error(
+    "Fehler: Umgebungsvariable DATABASE_URL fehlt. Bitte die Postgres-Verbindungs-URL setzen " +
+      "(lokal z. B. in einer .env-Datei, bei Render unter 'Environment')."
+  );
+  process.exit(1);
 }
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS objects (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    data TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )
-`);
+// Neon & die meisten Cloud-Postgres-Anbieter verlangen SSL. Das erkennt man
+// an "sslmode=require" in der Connection-URL, die man von dort kopiert.
+const useSsl = process.env.DATABASE_URL.includes("sslmode=require");
 
-function listObjects() {
-  return db
-    .prepare("SELECT id, name, created_at, updated_at FROM objects ORDER BY updated_at DESC")
-    .all();
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+});
+
+// Tabelle beim Start sicherstellen. `ready` wird von jeder Funktion zuerst
+// abgewartet, damit keine Anfrage auf eine noch nicht existierende Tabelle trifft.
+const ready = pool
+  .query(`
+    CREATE TABLE IF NOT EXISTS objects (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      data JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL
+    )
+  `)
+  .catch((err) => {
+    console.error("Datenbank-Setup fehlgeschlagen:", err.message);
+    process.exit(1);
+  });
+
+async function listObjects() {
+  await ready;
+  const { rows } = await pool.query("SELECT id, name, created_at, updated_at FROM objects ORDER BY updated_at DESC");
+  return rows;
 }
 
-function getObject(id) {
-  const row = db.prepare("SELECT * FROM objects WHERE id = ?").get(id);
-  if (!row) return null;
-  return { ...row, data: JSON.parse(row.data) };
+async function getObject(id) {
+  await ready;
+  const { rows } = await pool.query("SELECT * FROM objects WHERE id = $1", [id]);
+  return rows[0] || null;
 }
 
-function createObject(name, data) {
+async function createObject(name, data) {
+  await ready;
   const now = new Date().toISOString();
-  const info = db
-    .prepare("INSERT INTO objects (name, data, created_at, updated_at) VALUES (?, ?, ?, ?)")
-    .run(name, JSON.stringify(data), now, now);
-  return getObject(info.lastInsertRowid);
+  const { rows } = await pool.query(
+    "INSERT INTO objects (name, data, created_at, updated_at) VALUES ($1, $2, $3, $4) RETURNING *",
+    [name, JSON.stringify(data), now, now]
+  );
+  return rows[0];
 }
 
-function updateObject(id, name, data) {
+async function updateObject(id, name, data) {
+  await ready;
   const now = new Date().toISOString();
-  const info = db
-    .prepare("UPDATE objects SET name = ?, data = ?, updated_at = ? WHERE id = ?")
-    .run(name, JSON.stringify(data), now, id);
-  if (info.changes === 0) return null;
-  return getObject(id);
+  const { rows } = await pool.query(
+    "UPDATE objects SET name = $1, data = $2, updated_at = $3 WHERE id = $4 RETURNING *",
+    [name, JSON.stringify(data), now, id]
+  );
+  return rows[0] || null;
 }
 
-function deleteObject(id) {
-  const info = db.prepare("DELETE FROM objects WHERE id = ?").run(id);
-  return info.changes > 0;
+async function deleteObject(id) {
+  await ready;
+  const { rowCount } = await pool.query("DELETE FROM objects WHERE id = $1", [id]);
+  return rowCount > 0;
 }
 
 module.exports = { listObjects, getObject, createObject, updateObject, deleteObject };

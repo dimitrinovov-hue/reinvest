@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ReInvest – Immobilien-Wirtschaftlichkeitsrechner</title>
+<link rel="stylesheet" href="style.css" />
+<script>
+  // Theme vor dem ersten Rendern setzen, damit es nicht kurz aufblitzt
+  (function () {
+    var saved = localStorage.getItem("reinvest-theme");
+    document.documentElement.setAttribute("data-theme", saved === "light" ? "light" : "dark");
+  })();
+</script>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand-block">
+    <div class="brand">
+      <span class="brand-mark">RI</span>
+      <span class="brand-name">ReInvest</span>
+    </div>
+    <p class="brand-tagline">Wirtschaftlichkeitsrechner für Immobilien-Kapitalanlagen</p>
+  </div>
+  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Hell-/Dunkelmodus umschalten" title="Hell-/Dunkelmodus umschalten">
+    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+  </button>
+</header>
+
+<main>
+
+  <!-- ======================= ANSICHT 1: OBJEKTLISTE ======================= -->
+  <section id="view-list" class="view">
+    <div class="view-toolbar">
+      <h1>Deine Objekte</h1>
+      <button id="btn-new-object" class="btn btn-primary">+ Neues Objekt</button>
+    </div>
+    <div id="object-list" class="object-grid">
+      <!-- wird von script.js befüllt -->
+    </div>
+    <p id="object-list-empty" class="empty-hint" hidden>Noch keine Objekte gespeichert. Leg mit „+ Neues Objekt“ los.</p>
+  </section>
+
+  <!-- ======================= ANSICHT 2: OBJEKT-FORMULAR ======================= -->
+  <section id="view-form" class="view" hidden>
+    <div class="view-toolbar">
+      <button id="btn-back" class="btn btn-ghost">← Zurück zur Liste</button>
+      <input id="object-name" class="object-name-input" type="text" placeholder="Objektname (z. B. Kürzel oder Adresse)" />
+      <button id="btn-report" class="btn btn-ghost">PDF-Bericht</button>
+      <button id="btn-save" class="btn btn-primary">Speichern</button>
+      <button id="btn-delete" class="btn btn-danger" hidden>Löschen</button>
+    </div>
+    <p id="save-hint" class="save-hint"></p>
+
+    <form id="calc-form" autocomplete="off">
+
+      <div class="kpi-summary">
+        <div class="kpi-item">
+          <span class="kpi-label">Bruttomietrendite</span>
+          <output data-out="heute.bruttomietrendite" data-fmt="percent" data-ampel="bruttomietrendite"></output>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Nettomietrendite</span>
+          <output data-out="heute.nettomietrendite" data-fmt="percent" data-ampel="nettomietrendite"></output>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Eigenkapitalrendite p.a.</span>
+          <output data-out="heute.eigenkapitalrenditeProJahr" data-fmt="percent" data-ampel="eigenkapitalrendite"></output>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Cashflow operativ / Monat</span>
+          <output data-out="heute.cashflow.cashflowOperativ" data-fmt="currency" data-ampel="cashflowOperativ"></output>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Cashflow nach Steuern / Monat</span>
+          <output data-out="heute.cashflow.cashflowNachSteuern" data-fmt="currency" data-ampel="cashflowNachSteuern"></output>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Vermögenszuwachs p.a.</span>
+          <output data-out="heute.vermoegenszuwachsProJahr" data-fmt="currency"></output>
+        </div>
+      </div>
+
+      <div class="section-grid">
+
+        <!-- 1. OBJEKT UND INVESTITION -->
+        <fieldset class="card">
+          <legend>Objekt und Investition</legend>
+
+          <h3>Objekt und Kaufdatum</h3>
+          <div class="field"><label>Adresse</label><input type="text" name="objekt.adresse" data-type="text" /></div>
+          <div class="field"><label>Kaufdatum</label><input type="date" name="objekt.kaufdatum" data-type="date" /></div>
+          <div class="field"><label>Kürzel</label><input type="text" name="objekt.kuerzel" data-type="text" /></div>
+          <div class="field"><label>Wohnfläche (m²)</label><input type="number" step="0.1" name="objekt.wohnflaeche" data-type="number" /></div>
+          <div class="field"><label>Stellplätze</label><input type="number" step="1" name="objekt.stellplaetze" data-type="number" /></div>
+
+          <h3>Kaufpreis und Kaufnebenkosten</h3>
+          <div class="field"><label>Kaufpreis</label><input type="number" step="1" name="kaufpreis.betrag" data-type="number" /></div>
+          <div class="field output"><label>pro m²</label><output data-out="objekt.kaufpreisProQm" data-fmt="currency"></output></div>
+          <div class="field"><label>Makler (%)</label><input type="number" step="0.01" name="kaufpreis.maklerPct" data-type="percent" /><output data-out="kaufpreis.nebenkosten.makler" data-fmt="currency"></output></div>
+          <div class="field"><label>Notar (%)</label><input type="number" step="0.01" name="kaufpreis.notarPct" data-type="percent" /><output data-out="kaufpreis.nebenkosten.notar" data-fmt="currency"></output></div>
+          <div class="field"><label>Grundbuch Amt (%)</label><input type="number" step="0.01" name="kaufpreis.grundbuchPct" data-type="percent" /><output data-out="kaufpreis.nebenkosten.grundbuch" data-fmt="currency"></output></div>
+          <div class="field"><label>Grunderwerbssteuer (%)</label><input type="number" step="0.01" name="kaufpreis.grunderwerbPct" data-type="percent" /><output data-out="kaufpreis.nebenkosten.grunderwerb" data-fmt="currency"></output></div>
+          <div class="field"><label>Sonstige (%)</label><input type="number" step="0.01" name="kaufpreis.sonstigePct" data-type="percent" /><output data-out="kaufpreis.nebenkosten.sonstige" data-fmt="currency"></output></div>
+          <div class="field output total"><label>Summe</label><output data-out="kaufpreis.nebenkostenPctSumme" data-fmt="percent"></output><output data-out="kaufpreis.nebenkostenSumme" data-fmt="currency"></output></div>
+
+          <h3>Anfängliche Investitionen</h3>
+          <div class="invest-table" id="invest-rows">
+            <div class="invest-row invest-header">
+              <span>Was</span><span>Kosten</span><span>Steuerlich</span><span>Wertsteig.</span>
+            </div>
+            <!-- 4 Zeilen werden hier per JS erzeugt (invest-row-template) -->
+          </div>
+          <div class="field output"><label>Summe</label><output data-out="investitionen.kostenSumme" data-fmt="currency"></output></div>
+          <div class="field output"><label>15% Grenze</label><output data-out="investitionen.grenze15Pct" data-fmt="currency"></output></div>
+          <div class="field output"><label>Neuer Wert</label><output data-out="investitionen.neuerWert" data-fmt="currency"></output></div>
+
+          <h3>Gesamtinvestitionskosten</h3>
+          <div class="field output total"><label>Summe</label><output data-out="gesamtinvestitionskosten" data-fmt="currency"></output></div>
+        </fieldset>
+
+        <!-- 2. MIETE, STEUERN, RÜCKLAGEN -->
+        <fieldset class="card">
+          <legend>Miete, Steuern, Rücklagen</legend>
+
+          <h3>Soll-Miete pro Monat</h3>
+          <div class="field output"><label>Kaltmiete Wohnfläche pro qm</label><output data-out="miete.kaltmieteProQm" data-fmt="currency2"></output></div>
+          <div class="field"><label>Kaltmiete Wohnfläche gesamt</label><input type="number" step="1" name="miete.kaltmieteGesamt" data-type="number" /></div>
+          <div class="field"><label>+ Stellplätze</label><input type="number" step="1" name="miete.stellplaetzeMiete" data-type="number" /></div>
+          <div class="field"><label>+ Sonstiges</label><input type="number" step="1" name="miete.sonstigeMiete" data-type="number" /></div>
+          <div class="field output"><label>= Nettokaltmiete</label><output data-out="miete.nettokaltmiete" data-fmt="currency"></output></div>
+          <div class="field output"><label>+ Umlagefähige Kosten</label><output data-out="bewirtschaftung.umlagefaehigSumme" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Warmmiete</label><output data-out="miete.warmmiete" data-fmt="currency"></output></div>
+
+          <h3>Steuern</h3>
+          <div class="field"><label>AfA Satz (%)</label><input type="number" step="0.01" name="miete.afaSatz" data-type="percent" /></div>
+          <div class="field"><label>Anteil Gebäude am Kaufpreis (%)</label><input type="number" step="1" name="miete.anteilGebaeude" data-type="percent" /></div>
+          <div class="field output"><label>Basis für langfristige Abschreibung</label><output data-out="miete.afaBasis" data-fmt="currency"></output></div>
+
+          <h3>Rücklagen</h3>
+          <div class="field"><label>Kalkulatorischer Mietausfall (%)</label><input type="number" step="1" name="miete.mietausfallPct" data-type="percent" /></div>
+          <div class="field"><label>Eigene Instandhalt.-Rückl. (€/m² p.a.)</label><input type="number" step="0.1" name="miete.instandhaltungProQm" data-type="number" /></div>
+          <div class="field output"><label>Empfohlene eigene Instandhalt.-Rückl.</label><output data-out="miete.empfohleneInstandhaltungRuecklage" data-fmt="currency2"></output></div>
+
+          <h3>Prognose</h3>
+          <div class="field"><label>Kostensteigerung p.a. (%)</label><input type="number" step="0.1" name="miete.kostensteigerung" data-type="percent" /></div>
+          <div class="field"><label>Mietsteigerung p.a. (%)</label><input type="number" step="0.1" name="miete.mietsteigerung" data-type="percent" /></div>
+          <div class="field"><label>Wertsteigerung p.a. (%)</label><input type="number" step="0.1" name="miete.wertsteigerung" data-type="percent" /></div>
+        </fieldset>
+
+        <!-- 3. BEWIRTSCHAFTUNGSKOSTEN -->
+        <fieldset class="card">
+          <legend>Bewirtschaftungskosten</legend>
+
+          <h3>Bewirtschaftungskosten pro Monat</h3>
+          <div class="field output"><label>Umlagefähig</label><output data-out="bewirtschaftung.umlagefaehigSumme" data-fmt="currency"></output></div>
+          <div class="field output"><label>Nicht umlagefähig</label><output data-out="bewirtschaftung.nichtUmlagefaehigSumme" data-fmt="currency"></output></div>
+          <div class="field output"><label>entspricht % der Nettokaltmiete</label><output data-out="bewirtschaftung.bewirtschaftungPctNettokaltmiete" data-fmt="percent"></output></div>
+          <div class="field output total"><label>Insgesamt</label><output data-out="bewirtschaftung.bewirtschaftungInsgesamt" data-fmt="currency"></output></div>
+
+          <h3>Hausgeld</h3>
+          <div class="field output"><label>Hausgeld insgesamt</label><output data-out="bewirtschaftung.hausgeldGesamt" data-fmt="currency"></output></div>
+
+          <h3>Umlagefähige Kosten</h3>
+          <div class="field"><label>Hausgeld (umlagefähiger Teil)</label><input type="number" step="1" name="bewirtschaftung.hausgeldUmlagefaehig" data-type="number" /></div>
+          <div class="field"><label>Grundsteuer</label><input type="number" step="1" name="bewirtschaftung.grundsteuer" data-type="number" /></div>
+          <div class="field output"><label>Sonstiges</label><output data-out="bewirtschaftung.umlagefaehigDetailSumme" data-fmt="currency"></output></div>
+          <div class="field output total"><label>Summe</label><output data-out="bewirtschaftung.umlagefaehigSumme" data-fmt="currency"></output></div>
+
+          <h3>Nicht umlagefähige Kosten</h3>
+          <div class="field"><label>Hausgeld (nicht umlagefähiger Teil)</label><input type="number" step="1" name="bewirtschaftung.hausgeldNichtUmlagefaehig" data-type="number" /></div>
+          <div class="field"><label>davon WEG Rücklage</label><input type="number" step="1" name="bewirtschaftung.wegRuecklage" data-type="number" /></div>
+          <div class="field output"><label>+ Eigene Instandhaltungsrücklage</label><output data-out="bewirtschaftung.eigeneInstandhaltungRuecklage" data-fmt="currency2"></output></div>
+          <div class="field output"><label>+ Kalkulatorischer Mietausfall</label><output data-out="bewirtschaftung.kalkulatorischerMietausfall" data-fmt="currency2"></output></div>
+          <div class="field output"><label>+ Sonstiges</label><output data-out="bewirtschaftung.nichtUmlagefaehigDetailSumme" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Summe</label><output data-out="bewirtschaftung.nichtUmlagefaehigSumme" data-fmt="currency"></output></div>
+
+          <h3>Sonstige umlagefähige Kosten (Details)</h3>
+          <div class="field"><label>Kostenposition I</label><input type="number" step="1" name="bewirtschaftung.umlagefaehigDetails.0" data-type="number" /></div>
+          <div class="field"><label>Kostenposition II</label><input type="number" step="1" name="bewirtschaftung.umlagefaehigDetails.1" data-type="number" /></div>
+          <div class="field"><label>Kostenposition III</label><input type="number" step="1" name="bewirtschaftung.umlagefaehigDetails.2" data-type="number" /></div>
+          <div class="field"><label>Kostenposition IV</label><input type="number" step="1" name="bewirtschaftung.umlagefaehigDetails.3" data-type="number" /></div>
+          <div class="field"><label>Weitere Kosten</label><input type="number" step="1" name="bewirtschaftung.umlagefaehigDetails.4" data-type="number" /></div>
+
+          <h3>Sonstige nicht umlagefähige Kosten (Details)</h3>
+          <div class="field"><label>Kostenposition I</label><input type="number" step="1" name="bewirtschaftung.nichtUmlagefaehigDetails.0" data-type="number" /></div>
+          <div class="field"><label>Kostenposition II</label><input type="number" step="1" name="bewirtschaftung.nichtUmlagefaehigDetails.1" data-type="number" /></div>
+          <div class="field"><label>Kostenposition III</label><input type="number" step="1" name="bewirtschaftung.nichtUmlagefaehigDetails.2" data-type="number" /></div>
+          <div class="field"><label>Kostenposition IV</label><input type="number" step="1" name="bewirtschaftung.nichtUmlagefaehigDetails.3" data-type="number" /></div>
+          <div class="field"><label>Weitere Kosten</label><input type="number" step="1" name="bewirtschaftung.nichtUmlagefaehigDetails.4" data-type="number" /></div>
+        </fieldset>
+
+        <!-- 4. FINANZIERUNG -->
+        <fieldset class="card">
+          <legend>Finanzierung</legend>
+
+          <h3>Gesamt-Finanzierung</h3>
+          <div class="field output"><label>Darlehenssumme</label><output data-out="finanzierung.darlehenssummeGesamt" data-fmt="currency"></output></div>
+          <div class="field output"><label>Eigenkapital</label><output data-out="finanzierung.eigenkapital" data-fmt="currency"></output></div>
+          <div class="field output"><label>Zinssatz gewichtet</label><output data-out="finanzierung.zinssatzGewichtet" data-fmt="percent2"></output></div>
+          <div class="field output"><label>Anfängliche Tilgung gewichtet</label><output data-out="finanzierung.tilgungGewichtet" data-fmt="percent2"></output></div>
+          <div class="field output total"><label>Kapitaldienst pro Monat</label><output data-out="finanzierung.kapitaldienstGesamtMonat" data-fmt="currency"></output></div>
+
+          <h3>Darlehen I</h3>
+          <div class="field"><label>Darlehenssumme (% Kaufpreis)</label><input type="number" step="1" name="finanzierung.darlehen1Pct" data-type="percent" /></div>
+          <div class="field output"><label>Darlehenssumme</label><output data-out="finanzierung.darlehen.0.betrag" data-fmt="currency"></output></div>
+          <div class="field"><label>Zinssatz (%)</label><input type="number" step="0.01" name="finanzierung.darlehen1Zins" data-type="percent" /></div>
+          <div class="field"><label>Anfängliche Tilgung (%)</label><input type="number" step="0.01" name="finanzierung.darlehen1Tilgung" data-type="percent" /></div>
+          <div class="field output"><label>Kapitaldienst pro Monat</label><output data-out="finanzierung.darlehen.0.kapitaldienstMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>Jahr der Volltilgung</label><output data-out="finanzierung.darlehen.0.jahrVolltilgung" data-fmt="year"></output></div>
+
+          <h3>Darlehen II</h3>
+          <div class="field"><label>Darlehenssumme</label><input type="number" step="1" name="finanzierung.darlehen2Betrag" data-type="number" /></div>
+          <div class="field"><label>Zinssatz (%)</label><input type="number" step="0.01" name="finanzierung.darlehen2Zins" data-type="percent" /></div>
+          <div class="field"><label>Anfängliche Tilgung (%)</label><input type="number" step="0.01" name="finanzierung.darlehen2Tilgung" data-type="percent" /></div>
+          <div class="field output"><label>Kapitaldienst pro Monat</label><output data-out="finanzierung.darlehen.1.kapitaldienstMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>Jahr der Volltilgung</label><output data-out="finanzierung.darlehen.1.jahrVolltilgung" data-fmt="year"></output></div>
+
+          <h3>Darlehen III</h3>
+          <div class="field"><label>Darlehenssumme</label><input type="number" step="1" name="finanzierung.darlehen3Betrag" data-type="number" /></div>
+          <div class="field"><label>Zinssatz (%)</label><input type="number" step="0.01" name="finanzierung.darlehen3Zins" data-type="percent" /></div>
+          <div class="field"><label>Anfängliche Tilgung (%)</label><input type="number" step="0.01" name="finanzierung.darlehen3Tilgung" data-type="percent" /></div>
+          <div class="field output"><label>Kapitaldienst pro Monat</label><output data-out="finanzierung.darlehen.2.kapitaldienstMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>Jahr der Volltilgung</label><output data-out="finanzierung.darlehen.2.jahrVolltilgung" data-fmt="year"></output></div>
+
+          <h3>Darlehen IV</h3>
+          <div class="field"><label>Darlehenssumme</label><input type="number" step="1" name="finanzierung.darlehen4Betrag" data-type="number" /></div>
+          <div class="field"><label>Zinssatz (%)</label><input type="number" step="0.01" name="finanzierung.darlehen4Zins" data-type="percent" /></div>
+          <div class="field"><label>Anfängliche Tilgung (%)</label><input type="number" step="0.01" name="finanzierung.darlehen4Tilgung" data-type="percent" /></div>
+          <div class="field output"><label>Kapitaldienst pro Monat</label><output data-out="finanzierung.darlehen.3.kapitaldienstMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>Jahr der Volltilgung</label><output data-out="finanzierung.darlehen.3.jahrVolltilgung" data-fmt="year"></output></div>
+
+          <h3>Steuer</h3>
+          <div class="field"><label>Persönlicher Grenzsteuersatz (%)</label><input type="number" step="1" name="steuer.grenzsteuersatz" data-type="percent" /></div>
+        </fieldset>
+
+        <!-- 5. KENNZAHLEN HEUTE -->
+        <fieldset class="card card-output">
+          <legend>Kennzahlen heute</legend>
+
+          <h3>Vermögenszuwachs</h3>
+          <div class="field output"><label>Vermögenszuwachs p.a.</label><output data-out="heute.vermoegenszuwachsProJahr" data-fmt="currency"></output></div>
+          <div class="field output"><label>ohne Wertsteigerung</label><output data-out="heute.vermoegenszuwachsOhneWertsteigerung" data-fmt="currency"></output></div>
+
+          <h3>Miete und Mietrendite</h3>
+          <div class="field output"><label>Nettokaltmiete pro Jahr</label><output data-out="heute.nettokaltmieteProJahr" data-fmt="currency"></output></div>
+          <div class="field output"><label>Bruttomietrendite</label><output data-out="heute.bruttomietrendite" data-fmt="percent" data-ampel="bruttomietrendite"></output></div>
+          <div class="field output"><label>Faktor</label><output data-out="heute.faktor" data-fmt="factor"></output></div>
+          <div class="field output"><label>Nettomietrendite</label><output data-out="heute.nettomietrendite" data-fmt="percent" data-ampel="nettomietrendite"></output></div>
+
+          <h3>Cashflow pro Monat (Überschuss)</h3>
+          <div class="field output"><label>Warmmiete</label><output data-out="heute.cashflow.warmmiete" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Bewirtschaftungskosten</label><output data-out="heute.cashflow.bewirtschaftungMonatGesamt" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Zinsen</label><output data-out="heute.cashflow.zinsenMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Tilgung</label><output data-out="heute.cashflow.tilgungMonat" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Cashflow operativ</label><output data-out="heute.cashflow.cashflowOperativ" data-fmt="currency" data-ampel="cashflowOperativ"></output></div>
+          <div class="field output"><label>- Steuern</label><output data-out="heute.cashflow.steuernMonat" data-fmt="currency" data-negate="true"></output></div>
+          <div class="field output total"><label>= Cashflow nach Steuern</label><output data-out="heute.cashflow.cashflowNachSteuern" data-fmt="currency" data-ampel="cashflowNachSteuern"></output></div>
+
+          <h3>Nebenrechnung Steuer (Monatsbasis)</h3>
+          <div class="field output"><label>Warmmiete</label><output data-out="heute.cashflow.warmmiete" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Bewirt.-Kosten ohne eigene Rückl.</label><output data-out="heute.cashflow.bewOhneRuecklagenFuerSteuer" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Zinsen</label><output data-out="heute.cashflow.zinsenMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Abschreibung (AfA)</label><output data-out="heute.cashflow.afaMonat" data-fmt="currency" data-negate="true"></output></div>
+          <div class="field output"><label>= zu versteuernder Cashflow</label><output data-out="heute.cashflow.zuVersteuernderCashflow" data-fmt="currency"></output></div>
+          <div class="field output"><label>* persönlicher Grenzsteuersatz</label><output data-out="heute.cashflow.steuersatz" data-fmt="percent"></output></div>
+          <div class="field output total"><label>= Steuern</label><output data-out="heute.cashflow.steuernMonat" data-fmt="currency"></output></div>
+
+          <h3>Eigenkapitalrendite</h3>
+          <div class="field output"><label>Eigenkapitalrendite p.a.</label><output data-out="heute.eigenkapitalrenditeProJahr" data-fmt="percent" data-ampel="eigenkapitalrendite"></output></div>
+          <div class="field output"><label>ohne Wertsteigerung</label><output data-out="heute.eigenkapitalrenditeOhneWertsteigerung" data-fmt="percent"></output></div>
+        </fieldset>
+
+        <!-- 6. KENNZAHLEN IN DER ZUKUNFT -->
+        <fieldset class="card card-output">
+          <legend>Kennzahlen in der Zukunft</legend>
+
+          <h3>Betrachtungszeitpunkt</h3>
+          <div class="field"><label>Hochrechnung für das Jahr</label><input type="number" step="1" name="ansicht.zieljahr" data-type="number" /></div>
+          <div class="field output"><label>entspricht Jahre nach dem Kauf</label><output data-out="zukunft.jahreNachKauf" data-fmt="int"></output></div>
+          <p id="zukunft-warning" class="warning-hint" hidden>Jahr liegt außerhalb des 50-Jahres-Prognosezeitraums – Werte werden am Rand des Zeitraums angezeigt.</p>
+
+          <h3>Miete und Wert</h3>
+          <div class="field output"><label>Nettokaltmiete pro Jahr</label><output data-out="zukunft.nettokaltmieteProJahr" data-fmt="currency"></output></div>
+          <div class="field output"><label>pro qm und Monat</label><output data-out="zukunft.proQmProMonat" data-fmt="currency2"></output></div>
+          <div class="field output"><label>Wert der Immobilie (Jahresende)</label><output data-out="zukunft.wertDerImmobilie" data-fmt="currency"></output></div>
+          <div class="field output"><label>pro qm</label><output data-out="zukunft.wertProQm" data-fmt="currency"></output></div>
+
+          <h3>Cashflow pro Monat (Überschuss)</h3>
+          <div class="field output"><label>Warmmiete</label><output data-out="zukunft.cashflow.warmmiete" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Bewirtschaftungskosten</label><output data-out="zukunft.cashflow.bewirtschaftungMonatGesamt" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Zinsen</label><output data-out="zukunft.cashflow.zinsenMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Tilgung</label><output data-out="zukunft.cashflow.tilgungMonat" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Cashflow operativ</label><output data-out="zukunft.cashflow.cashflowOperativ" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Steuern</label><output data-out="zukunft.cashflow.steuernMonat" data-fmt="currency" data-negate="true"></output></div>
+          <div class="field output total"><label>= Cashflow nach Steuern</label><output data-out="zukunft.cashflow.cashflowNachSteuern" data-fmt="currency"></output></div>
+
+          <h3>Nebenrechnung Steuer (Monatsbasis)</h3>
+          <div class="field output"><label>Warmmiete</label><output data-out="zukunft.cashflow.warmmiete" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Bewirt.-Kosten ohne eigene Rückl.</label><output data-out="zukunft.cashflow.bewOhneRuecklagenFuerSteuer" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Zinsen</label><output data-out="zukunft.cashflow.zinsenMonat" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Abschreibung (AfA)</label><output data-out="zukunft.cashflow.afaMonat" data-fmt="currency" data-negate="true"></output></div>
+          <div class="field output"><label>= zu versteuernder Cashflow</label><output data-out="zukunft.cashflow.zuVersteuernderCashflow" data-fmt="currency"></output></div>
+          <div class="field output"><label>* persönlicher Grenzsteuersatz</label><output data-out="zukunft.cashflow.steuersatz" data-fmt="percent"></output></div>
+          <div class="field output total"><label>= Steuern</label><output data-out="zukunft.cashflow.steuernMonat" data-fmt="currency"></output></div>
+
+          <h3>Vermögenszuwachs bis Jahresende</h3>
+          <div class="field output"><label>Wert der Immobilie</label><output data-out="zukunft.vermoegenszuwachsBisJahresende.wert" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Restschuld Darlehen</label><output data-out="zukunft.vermoegenszuwachsBisJahresende.restschuld" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Eigenkapital Einsatz</label><output data-out="zukunft.vermoegenszuwachsBisJahresende.eigenkapitalEinsatz" data-fmt="currency"></output></div>
+          <div class="field output"><label>+ Kumulierter Cashflow</label><output data-out="zukunft.vermoegenszuwachsBisJahresende.kumulierterCashflow" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Vermögenszuwachs</label><output data-out="zukunft.vermoegenszuwachsBisJahresende.summe" data-fmt="currency"></output></div>
+        </fieldset>
+
+        <!-- 7. PROFI KENNZAHLEN -->
+        <fieldset class="card card-output">
+          <legend>Profi Kennzahlen</legend>
+
+          <h3>Break-Even</h3>
+          <div class="field output"><label>Cashflow nach Steuern erstmals positiv</label><output data-out="profi.breakEven.cashflowPositivAb" data-fmt="year"></output></div>
+          <div class="field output"><label>Kumulierter Cashflow bis dahin</label><output data-out="profi.breakEven.kumulierterCashflowBeiBreakEven" data-fmt="currency"></output></div>
+          <div class="field output"><label>Kumulierter Cashflow erstmals positiv</label><output data-out="profi.breakEven.kumuliertPositivAb" data-fmt="year"></output></div>
+          <div class="field output"><label>Kum. Cashflow inkl. EK erstmals positiv</label><output data-out="profi.breakEven.kumuliertInklEkPositivAb" data-fmt="year"></output></div>
+
+          <h3>Wertschätzung über Kaufpreisfaktor</h3>
+          <div class="field output"><label>Nettokaltmiete pro Jahr</label><output data-out="profi.wertschaetzung.nettokaltmieteProJahr" data-fmt="currency"></output></div>
+          <div class="field"><label>Faktor</label><input type="number" step="0.1" name="ansicht.kaufpreisfaktor" data-type="number" /></div>
+          <div class="field output"><label>Wert der Immobilie</label><output data-out="profi.wertschaetzung.wert" data-fmt="currency"></output></div>
+          <div class="field output"><label>pro qm</label><output data-out="profi.wertschaetzung.wertProQm" data-fmt="currency"></output></div>
+
+          <h3>Zinsänderungsrisiko</h3>
+          <div class="field output"><label>Monatl. Zinsen für CF 0 nach Steuern</label><output data-out="profi.zinsaenderungsrisiko.monatlZinsenFuerCfNull" data-fmt="currency"></output></div>
+          <div class="field output"><label>entspricht Zinssatz gewichtet (p.a.)</label><output data-out="profi.zinsaenderungsrisiko.zinssatzGewichtet" data-fmt="percent2"></output></div>
+
+          <h3>Beleihungsreserve</h3>
+          <div class="field output"><label>Wert der Immobilie</label><output data-out="profi.beleihungsreserve.wert" data-fmt="currency"></output></div>
+          <div class="field output"><label>- Restschuld Darlehen</label><output data-out="profi.beleihungsreserve.restschuld" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Beleihungsreserve</label><output data-out="profi.beleihungsreserve.summe" data-fmt="currency"></output></div>
+
+          <h3>Kontostand</h3>
+          <div class="field output"><label>Eigenkapital Einsatz (anfänglich)</label><output data-out="profi.kontostand.eigenkapitalEinsatz" data-fmt="currency"></output></div>
+          <div class="field output"><label>+ Kumulierter Cashflow</label><output data-out="profi.kontostand.kumulierterCashflow" data-fmt="currency"></output></div>
+          <div class="field output total"><label>= Kontostand</label><output data-out="profi.kontostand.summe" data-fmt="currency"></output></div>
+        </fieldset>
+
+      </div>
+    </form>
+  </section>
+
+</main>
+
+<template id="invest-row-template">
+  <div class="invest-row">
+    <input type="text" data-type="text" />
+    <input type="number" step="1" data-type="number" />
+    <select data-type="text">
+      <option value="Aktivieren">Aktivieren</option>
+      <option value="Sofort">Sofort</option>
+    </select>
+    <input type="number" step="1" data-type="number" />
+  </div>
+</template>
+
+<script src="calc.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

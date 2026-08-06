@@ -1,0 +1,400 @@
+/* ReInvest – Fintech Theme (Dark + Light) */
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0f14;
+  --bg-glow: #131a26;
+  --bg-elevated: #121826;
+  --card: #161d2b;
+  --card-border: #232c3f;
+  --text: #e6eaf2;
+  --text-muted: #8b95a7;
+  --accent: #4f8cff;
+  --accent-soft: rgba(79, 140, 255, 0.14);
+  --green: #21c67c;
+  --green-soft: rgba(33, 198, 124, 0.14);
+  --yellow: #f0b429;
+  --yellow-soft: rgba(240, 180, 41, 0.14);
+  --red: #f4515f;
+  --red-soft: rgba(244, 81, 95, 0.14);
+  --radius: 12px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Heller Modus – schlicht & clean, angelehnt an moderne Fintech-Apps */
+[data-theme="light"] {
+  --bg: #f4f6fa;
+  --bg-glow: #ffffff;
+  --bg-elevated: #ffffff;
+  --card: #ffffff;
+  --card-border: #e4e8f0;
+  --text: #10131a;
+  --text-muted: #6b7280;
+  --accent: #155efc;
+  --accent-soft: rgba(21, 94, 252, 0.08);
+  --green: #0f9d58;
+  --green-soft: rgba(15, 157, 88, 0.1);
+  --yellow: #b45309;
+  --yellow-soft: rgba(180, 83, 9, 0.1);
+  --red: #d92d20;
+  --red-soft: rgba(217, 45, 32, 0.08);
+  --radius: 12px;
+  --shadow: 0 8px 24px rgba(16, 19, 26, 0.06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 28px 32px 18px;
+  border-bottom: 1px solid var(--card-border);
+  background: linear-gradient(180deg, var(--accent-soft), transparent);
+}
+
+.brand-block { flex: 1; min-width: 0; }
+
+.brand { display: flex; align-items: center; gap: 12px; }
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #7c5cff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: white;
+  box-shadow: var(--shadow);
+}
+
+.brand-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+
+.brand-tagline { color: var(--text-muted); margin: 6px 0 0 52px; font-size: 14px; }
+
+main { padding: 24px 32px 64px; max-width: 1600px; margin: 0 auto; }
+
+.view-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.view-toolbar h1 { font-size: 20px; margin: 0; flex: 1; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.05s ease, opacity 0.15s ease;
+}
+.btn:active { transform: scale(0.97); }
+
+.btn-primary { background: linear-gradient(135deg, var(--accent), #7c5cff); color: white; }
+.btn-primary:hover { opacity: 0.92; }
+
+.btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--card-border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+.btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 81, 95, 0.35); }
+.btn-danger:hover { background: rgba(244, 81, 95, 0.22); }
+
+/* ---------- Objektliste ---------- */
+.object-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.object-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+.object-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+.object-card h3 { margin: 0 0 6px; font-size: 16px; }
+.object-card p { margin: 2px 0; color: var(--text-muted); font-size: 13px; }
+.object-card .object-meta { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+
+.empty-hint { color: var(--text-muted); text-align: center; padding: 60px 0; }
+
+/* ---------- Formular-Ansicht ---------- */
+.object-name-input {
+  flex: 1;
+  min-width: 220px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+}
+.object-name-input:focus { outline: none; border-color: var(--accent); }
+
+.save-hint { color: var(--green); font-size: 13px; min-height: 18px; margin: -8px 0 12px; }
+
+/* ---------- Kennzahlen-Übersicht (sticky, immer sichtbar) ---------- */
+.kpi-summary {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow);
+}
+
+.kpi-item {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 12px;
+  border-left: 1px solid var(--card-border);
+}
+.kpi-item:first-child { border-left: none; }
+
+.kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.kpi-item output {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kpi-item output[data-ampel] {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 8px;
+  width: fit-content;
+}
+
+@media (max-width: 900px) {
+  .kpi-summary { position: static; }
+  .kpi-item { border-left: none; border-top: 1px solid var(--card-border); padding-top: 10px; }
+  .kpi-item:first-child { border-top: none; }
+}
+
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 18px 18px 20px;
+  box-shadow: var(--shadow);
+}
+
+.card.card-output { border-color: rgba(79, 140, 255, 0.25); }
+
+.card legend {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 0 6px;
+  color: var(--accent);
+}
+
+.card h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 18px 0 8px;
+  border-top: 1px solid var(--card-border);
+  padding-top: 12px;
+}
+.card h3:first-of-type { border-top: none; margin-top: 6px; padding-top: 0; }
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+.field label { color: var(--text-muted); flex: 1; }
+
+.field input,
+.field select {
+  width: 130px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--text);
+  font-size: 13px;
+  text-align: right;
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+
+.field.output output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 90px;
+  text-align: right;
+}
+
+.field.output.total {
+  border-top: 1px dashed var(--card-border);
+  margin-top: 4px;
+  padding-top: 8px;
+  font-weight: 700;
+}
+
+.field output[data-out$="makler"],
+.field output[data-out$="notar"],
+.field output[data-out$="grundbuch"],
+.field output[data-out$="grunderwerb"],
+.field output[data-out$="sonstige"] {
+  min-width: 70px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Ampel-Farben für Kennzahlen */
+output[data-ampel] {
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+output.ampel-gruen { background: var(--green-soft); color: var(--green); }
+output.ampel-gelb { background: var(--yellow-soft); color: var(--yellow); }
+output.ampel-rot { background: var(--red-soft); color: var(--red); }
+
+/* Investitions-Tabelle */
+.invest-table { display: flex; flex-direction: column; gap: 4px; }
+.invest-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  gap: 6px;
+}
+.invest-row.invest-header span {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.invest-row input,
+.invest-row select {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 5px 6px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.warning-hint {
+  font-size: 12px;
+  color: var(--yellow);
+  background: var(--yellow-soft);
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin: 4px 0 10px;
+}
+
+/* ---------- Theme-Toggle ---------- */
+.theme-toggle {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+.theme-toggle:hover { border-color: var(--accent); }
+.theme-toggle:active { transform: scale(0.94); }
+
+.theme-toggle .icon-sun,
+.theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+/* =====================================================================
+   Responsive: Tablet & Mobile
+   ===================================================================== */
+@media (max-width: 900px) {
+  main { padding: 20px 16px 48px; }
+  .section-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .app-header { padding: 18px 16px 14px; gap: 10px; }
+  .brand-name { font-size: 19px; }
+  .brand-mark { width: 34px; height: 34px; font-size: 13px; }
+  .brand-tagline { font-size: 12.5px; margin-top: 4px; }
+
+  main { padding: 14px 12px 40px; }
+
+  .view-toolbar { gap: 10px; }
+  .view-toolbar h1 { font-size: 18px; }
+  .object-name-input { width: 100%; min-width: 0; }
+
+  .kpi-summary {
+    position: static;
+    padding: 12px 14px;
+    gap: 4px;
+  }
+  .kpi-item { border-left: none; border-top: 1px solid var(--card-border); padding: 8px 4px 4px; }
+  .kpi-item:first-child { border-top: none; }
+  .kpi-item output { font-size: 21px; }
+
+  .card { padding: 14px 14px 16px; }
+
+  .field { flex-wrap: wrap; }
+  .field label { flex: 1 1 100%; margin-bottom: 2px; }
+  .field input, .field select, .field.output output { width: 100%; text-align: left; }
+  .field.output { flex-wrap: nowrap; }
+  .field.output label { flex: 1; margin-bottom: 0; }
+  .field.output output { width: auto; text-align: right; }
+
+  .invest-table { overflow-x: auto; }
+  .invest-row { grid-template-columns: 110px 90px 100px 90px; min-width: 390px; }
+
+  .object-grid { grid-template-columns: 1fr; }
+}

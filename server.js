@@ -6,13 +6,17 @@ const express = require("express");
 const path = require("path");
 const db = require("./db");
 const { compute } = require("./public/calc.js");
+const { mergeSettings, defaultPdfSections } = require("./public/settings.js");
 const { generateReport } = require("./report");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "public")));
+// no-cache für die statischen Dateien (HTML/CSS/JS): verhindert, dass Browser
+// nach einem Deploy noch eine alte, zwischengespeicherte Version von script.js
+// oder calc.js anzeigen und Änderungen scheinbar "nicht ankommen".
+app.use(express.static(path.join(__dirname, "public"), { etag: false, lastModified: false, cacheControl: false, setHeaders: (res) => res.setHeader("Cache-Control", "no-cache") }));
 
 // --- REST-API ---------------------------------------------------------
 
@@ -77,10 +81,33 @@ app.delete("/api/objects/:id", async (req, res) => {
   }
 });
 
+// Einstellungen laden (Theme, Standardwerte für neue Objekte, PDF-Abschnitte)
+app.get("/api/settings", async (req, res) => {
+  try {
+    const saved = await db.getSettings();
+    res.json(mergeSettings(saved));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Datenbankfehler beim Laden der Einstellungen." });
+  }
+});
+
+// Einstellungen speichern
+app.put("/api/settings", async (req, res) => {
+  try {
+    const merged = mergeSettings(req.body);
+    const saved = await db.saveSettings(merged);
+    res.json(mergeSettings(saved));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Datenbankfehler beim Speichern der Einstellungen." });
+  }
+});
+
 // PDF-Bericht für ein Objekt erzeugen (funktioniert auch für noch
 // ungespeicherte Eingaben, da Name + Daten direkt mitgeschickt werden)
 app.post("/api/report", (req, res) => {
-  const { name, data } = req.body;
+  const { name, data, sections } = req.body;
   if (!data) return res.status(400).json({ error: "data ist erforderlich" });
 
   let result;
@@ -95,7 +122,7 @@ app.post("/api/report", (req, res) => {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="${safeName}.pdf"`);
 
-  generateReport(res, name, data, result);
+  generateReport(res, name, data, result, Object.assign({}, defaultPdfSections(), sections || {}));
 });
 
 app.listen(PORT, () => {

@@ -431,6 +431,32 @@ output.ampel-rot { background: var(--red-soft); color: var(--red); }
 [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 [data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* ---------- Einstellungen ---------- */
+.settings-hint-text {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+.checkbox-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* =====================================================================
    Responsive: Tablet & Mobile
    ===================================================================== */

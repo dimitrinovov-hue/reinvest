@@ -51,8 +51,12 @@ const DARLEHEN_LABELS = ["Darlehen I", "Darlehen II", "Darlehen III", "Darlehen 
  * @param {string} name
  * @param {object} input   – Rohdaten (aus dem Formular)
  * @param {object} result  – Ergebnis von calc.js `compute(input)`
+ * @param {object} [sections] – welche Abschnitte gedruckt werden sollen
+ *   (objektdaten, kennzahlenHeute, finanzierung, cashflowHeute,
+ *   prognoseZieljahr, breakEven); fehlende Keys gelten als aktiviert.
  */
-function generateReport(res, name, input, result) {
+function generateReport(res, name, input, result, sections = {}) {
+  const show = (key) => sections[key] !== false;
   // bufferPages: true hält alle Seiten im Speicher, bis wir am Ende explizit
   // fertig sind. Das brauchen wir, weil PDFKit bei langen Inhalten (z. B.
   // vielen Darlehen) selbstständig und unvorhersehbar neue Seiten einfügt –
@@ -167,78 +171,91 @@ function generateReport(res, name, input, result) {
     doc.font("Helvetica").fontSize(10).fillColor(COLORS.muted).text(input.objekt.adresse);
   }
 
-  sectionTitle("Objektdaten");
-  kv("Adresse", input.objekt.adresse || "–");
-  kv("Kaufdatum", input.objekt.kaufdatum ? fmtDate.format(new Date(input.objekt.kaufdatum)) : "–");
-  kv("Wohnfläche", `${input.objekt.wohnflaeche} m²`);
-  kv("Kaufpreis", money(input.kaufpreis.betrag));
-  kv("Kaufpreis pro m²", money(result.objekt.kaufpreisProQm));
-  kv("Kaufnebenkosten", `${money(result.kaufpreis.nebenkostenSumme)}  (${pct(result.kaufpreis.nebenkostenPctSumme)})`);
-  kv("Gesamtinvestitionskosten", money(result.gesamtinvestitionskosten), { bold: true });
+  if (show("objektdaten")) {
+    sectionTitle("Objektdaten");
+    kv("Adresse", input.objekt.adresse || "–");
+    kv("Kaufdatum", input.objekt.kaufdatum ? fmtDate.format(new Date(input.objekt.kaufdatum)) : "–");
+    kv("Wohnfläche", `${input.objekt.wohnflaeche} m²`);
+    kv("Kaufpreis", money(input.kaufpreis.betrag));
+    kv("Kaufpreis pro m²", money(result.objekt.kaufpreisProQm));
+    kv("Kaufnebenkosten", `${money(result.kaufpreis.nebenkostenSumme)}  (${pct(result.kaufpreis.nebenkostenPctSumme)})`);
+    kv("Gesamtinvestitionskosten", money(result.gesamtinvestitionskosten), { bold: true });
+  }
 
-  sectionTitle("Kennzahlen auf einen Blick");
-  kpiGrid([
-    { label: "Bruttomietrendite", value: pct(result.heute.bruttomietrendite), farbe: result.farben.bruttomietrendite },
-    { label: "Nettomietrendite", value: pct(result.heute.nettomietrendite), farbe: result.farben.nettomietrendite },
-    {
-      label: "Eigenkapitalrendite p.a.",
-      value: pct(result.heute.eigenkapitalrenditeProJahr),
-      farbe: result.farben.eigenkapitalrendite,
-    },
-    {
-      label: "Cashflow operativ / Monat",
-      value: money(result.heute.cashflow.cashflowOperativ),
-      farbe: result.farben.cashflowOperativ,
-    },
-    {
-      label: "Cashflow n. Steuern / Monat",
-      value: money(result.heute.cashflow.cashflowNachSteuern),
-      farbe: result.farben.cashflowNachSteuern,
-    },
-    { label: "Vermögenszuwachs p.a.", value: money(result.heute.vermoegenszuwachsProJahr), farbe: null },
-  ]);
-  doc.moveDown(1.1);
+  if (show("kennzahlenHeute")) {
+    sectionTitle("Kennzahlen auf einen Blick");
+    kpiGrid([
+      { label: "Bruttomietrendite", value: pct(result.heute.bruttomietrendite), farbe: result.farben.bruttomietrendite },
+      { label: "Nettomietrendite", value: pct(result.heute.nettomietrendite), farbe: result.farben.nettomietrendite },
+      {
+        label: "Eigenkapitalrendite p.a.",
+        value: pct(result.heute.eigenkapitalrenditeProJahr),
+        farbe: result.farben.eigenkapitalrendite,
+      },
+      {
+        label: "Cashflow operativ / Monat",
+        value: money(result.heute.cashflow.cashflowOperativ),
+        farbe: result.farben.cashflowOperativ,
+      },
+      {
+        label: "Cashflow n. Steuern / Monat",
+        value: money(result.heute.cashflow.cashflowNachSteuern),
+        farbe: result.farben.cashflowNachSteuern,
+      },
+      { label: "Vermögenszuwachs p.a.", value: money(result.heute.vermoegenszuwachsProJahr), farbe: null },
+    ]);
+    doc.moveDown(1.1);
+  }
 
-  sectionTitle("Finanzierung");
-  kv("Darlehenssumme gesamt", money(result.finanzierung.darlehenssummeGesamt));
-  kv("Eigenkapital", money(result.finanzierung.eigenkapital));
-  kv("Zinssatz gewichtet", pct(result.finanzierung.zinssatzGewichtet));
-  kv("Anfängliche Tilgung gewichtet", pct(result.finanzierung.tilgungGewichtet));
-  kv("Kapitaldienst pro Monat", money(result.finanzierung.kapitaldienstGesamtMonat), { bold: true });
+  if (show("finanzierung")) {
+    sectionTitle("Finanzierung");
+    kv("Darlehenssumme gesamt", money(result.finanzierung.darlehenssummeGesamt));
+    kv("Eigenkapital", money(result.finanzierung.eigenkapital));
+    kv("Zinssatz gewichtet", pct(result.finanzierung.zinssatzGewichtet));
+    kv("Anfängliche Tilgung gewichtet", pct(result.finanzierung.tilgungGewichtet));
+    kv("Kapitaldienst pro Monat", money(result.finanzierung.kapitaldienstGesamtMonat), { bold: true });
 
-  result.finanzierung.darlehen.forEach((d, i) => {
-    if (d.betrag > 0) {
-      subLabel(DARLEHEN_LABELS[i]);
-      kv("Darlehenssumme", money(d.betrag));
-      kv("Zins / anfängliche Tilgung", `${pct(d.zins)} / ${pct(d.tilgung)}`);
-      kv("Kapitaldienst pro Monat", money(d.kapitaldienstMonat));
-      kv("Jahr der Volltilgung", jahr(d.jahrVolltilgung));
-    }
-  });
+    result.finanzierung.darlehen.forEach((d, i) => {
+      if (d.betrag > 0) {
+        subLabel(DARLEHEN_LABELS[i]);
+        kv("Darlehenssumme", money(d.betrag));
+        kv("Zins / anfängliche Tilgung", `${pct(d.zins)} / ${pct(d.tilgung)}`);
+        kv("Kapitaldienst pro Monat", money(d.kapitaldienstMonat));
+        kv("Jahr der Volltilgung", jahr(d.jahrVolltilgung));
+      }
+    });
+  }
 
-  doc.addPage();
+  const seite2Aktiv = show("cashflowHeute") || show("prognoseZieljahr") || show("breakEven");
+  if (seite2Aktiv) doc.addPage();
 
   // ======================= SEITE 2 =======================
-  sectionTitle("Cashflow-Rechnung heute (pro Monat)");
-  kv("Warmmiete", money(result.heute.cashflow.warmmiete));
-  kv("- Bewirtschaftungskosten", money(result.heute.cashflow.bewirtschaftungMonatGesamt));
-  kv("- Zinsen", money(result.heute.cashflow.zinsenMonat));
-  kv("- Tilgung", money(result.heute.cashflow.tilgungMonat));
-  kv("= Cashflow operativ", money(result.heute.cashflow.cashflowOperativ), { bold: true });
-  kv("- Steuern", money(-result.heute.cashflow.steuernMonat));
-  kv("= Cashflow nach Steuern", money(result.heute.cashflow.cashflowNachSteuern), { bold: true, color: COLORS.accent });
+  if (show("cashflowHeute")) {
+    sectionTitle("Cashflow-Rechnung heute (pro Monat)");
+    kv("Warmmiete", money(result.heute.cashflow.warmmiete));
+    kv("- Bewirtschaftungskosten", money(result.heute.cashflow.bewirtschaftungMonatGesamt));
+    kv("- Zinsen", money(result.heute.cashflow.zinsenMonat));
+    kv("- Tilgung", money(result.heute.cashflow.tilgungMonat));
+    kv("= Cashflow operativ", money(result.heute.cashflow.cashflowOperativ), { bold: true });
+    kv("- Steuern", money(-result.heute.cashflow.steuernMonat));
+    kv("= Cashflow nach Steuern", money(result.heute.cashflow.cashflowNachSteuern), { bold: true, color: COLORS.accent });
+  }
 
-  sectionTitle(`Prognose zum Jahr ${jahr(result.zukunft.zieljahr)} (${result.zukunft.jahreNachKauf} Jahre nach Kauf)`);
-  kv("Nettokaltmiete pro Jahr", money(result.zukunft.nettokaltmieteProJahr));
-  kv("Wert der Immobilie", money(result.zukunft.wertDerImmobilie));
-  kv("Cashflow operativ / Monat", money(result.zukunft.cashflow.cashflowOperativ));
-  kv("Cashflow nach Steuern / Monat", money(result.zukunft.cashflow.cashflowNachSteuern));
-  kv("Vermögenszuwachs bis Jahresende", money(result.zukunft.vermoegenszuwachsBisJahresende.summe), { bold: true });
+  if (show("prognoseZieljahr")) {
+    sectionTitle(`Prognose zum Jahr ${jahr(result.zukunft.zieljahr)} (${result.zukunft.jahreNachKauf} Jahre nach Kauf)`);
+    kv("Nettokaltmiete pro Jahr", money(result.zukunft.nettokaltmieteProJahr));
+    kv("Wert der Immobilie", money(result.zukunft.wertDerImmobilie));
+    kv("Cashflow operativ / Monat", money(result.zukunft.cashflow.cashflowOperativ));
+    kv("Cashflow nach Steuern / Monat", money(result.zukunft.cashflow.cashflowNachSteuern));
+    kv("Vermögenszuwachs bis Jahresende", money(result.zukunft.vermoegenszuwachsBisJahresende.summe), { bold: true });
+  }
 
-  sectionTitle("Break-Even");
-  kv("Cashflow nach Steuern erstmals positiv", jahr(result.profi.breakEven.cashflowPositivAb));
-  kv("Kumulierter Cashflow erstmals positiv", jahr(result.profi.breakEven.kumuliertPositivAb));
-  kv("Kum. Cashflow inkl. Eigenkapital erstmals positiv", jahr(result.profi.breakEven.kumuliertInklEkPositivAb));
+  if (show("breakEven")) {
+    sectionTitle("Break-Even");
+    kv("Cashflow nach Steuern erstmals positiv", jahr(result.profi.breakEven.cashflowPositivAb));
+    kv("Kumulierter Cashflow erstmals positiv", jahr(result.profi.breakEven.kumuliertPositivAb));
+    kv("Kum. Cashflow inkl. Eigenkapital erstmals positiv", jahr(result.profi.breakEven.kumuliertInklEkPositivAb));
+  }
 
   // Jetzt alle tatsächlich entstandenen Seiten durchgehen und die Fußzeile
   // mit korrekter Seitenzahl aufbringen (siehe Kommentar oben bei bufferPages).

@@ -7,6 +7,7 @@
   const form = document.getElementById("calc-form");
   const viewList = document.getElementById("view-list");
   const viewForm = document.getElementById("view-form");
+  const viewSettings = document.getElementById("view-settings");
   const objectListEl = document.getElementById("object-list");
   const objectListEmpty = document.getElementById("object-list-empty");
   const objectNameInput = document.getElementById("object-name");
@@ -16,9 +17,15 @@
   const investRowsContainer = document.getElementById("invest-rows");
   const investRowTemplate = document.getElementById("invest-row-template");
   const zukunftWarning = document.getElementById("zukunft-warning");
+  const settingsForm = document.getElementById("settings-form");
+  const settingsThemeSelect = document.getElementById("settings-theme");
+  const settingsHint = document.getElementById("settings-hint");
 
   let currentObjectId = null;
   let currentData = null;
+  // Fallback, falls /api/settings (noch) nicht erreichbar ist – wird beim
+  // Start sofort mit den echten, gespeicherten Einstellungen überschrieben.
+  let currentSettings = ReInvestSettings.defaultSettings();
 
   // ---------------------------------------------------------------------
   // Pfad-Hilfsfunktionen (unterstützen "a.b.0.c" für verschachtelte Arrays)
@@ -62,6 +69,7 @@
   // Eingabefelder <-> Datenmodell
   // ---------------------------------------------------------------------
   function parseInputValue(inputEl) {
+    if (inputEl.type === "checkbox") return inputEl.checked;
     const type = inputEl.dataset.type;
     if (type === "percent") {
       const v = parseFloat(inputEl.value);
@@ -75,6 +83,10 @@
   }
 
   function setInputValue(inputEl, value) {
+    if (inputEl.type === "checkbox") {
+      inputEl.checked = !!value;
+      return;
+    }
     const type = inputEl.dataset.type;
     if (type === "percent") {
       inputEl.value = value === null || value === undefined ? "" : round(value * 100, 4);
@@ -100,6 +112,32 @@
   function collectFieldChange(el) {
     const value = parseInputValue(el);
     setPath(currentData, el.name, value);
+  }
+
+  // ---------------------------------------------------------------------
+  // Einstellungen: Formular <-> currentSettings
+  // ---------------------------------------------------------------------
+  // Die Namen im Settings-Formular ("kaufpreis.maklerPct", "pdfSections.xyz")
+  // beziehen sich auf dieses flache Bind-Modell. Da Object.assign nur die
+  // erste Ebene kopiert, zeigen die verschachtelten Objekte weiterhin auf
+  // dieselben Referenzen wie currentSettings – Änderungen via setPath()
+  // landen also direkt in currentSettings.objectDefaults / .pdfSections.
+  function settingsBindModel() {
+    return Object.assign({}, currentSettings.objectDefaults, { pdfSections: currentSettings.pdfSections });
+  }
+
+  function populateSettingsForm() {
+    const model = settingsBindModel();
+    settingsForm.querySelectorAll("[name]").forEach((el) => {
+      setInputValue(el, getPath(model, el.name));
+    });
+    settingsThemeSelect.value = currentSettings.theme === "light" ? "light" : "dark";
+  }
+
+  function collectSettingsFieldChange(el) {
+    const model = settingsBindModel();
+    const value = parseInputValue(el);
+    setPath(model, el.name, value);
   }
 
   // ---------------------------------------------------------------------
@@ -192,18 +230,30 @@
   // ---------------------------------------------------------------------
   function showListView() {
     viewForm.hidden = true;
+    viewSettings.hidden = true;
     viewList.hidden = false;
     loadObjectList();
   }
 
   function showFormView() {
     viewList.hidden = true;
+    viewSettings.hidden = true;
     viewForm.hidden = false;
+  }
+
+  function showSettingsView() {
+    viewList.hidden = true;
+    viewForm.hidden = true;
+    viewSettings.hidden = false;
+    settingsHint.textContent = "";
+    populateSettingsForm();
   }
 
   function openNewObject() {
     currentObjectId = null;
-    currentData = ReInvestCalc.defaultInput();
+    // Fest hinterlegte Basis (u. a. Kaufdatum = heute) + die in den
+    // Einstellungen gespeicherten Standardwerte für neue Objekte.
+    currentData = mergeDeep(ReInvestCalc.defaultInput(), currentSettings.objectDefaults);
     objectNameInput.value = "";
     saveHint.textContent = "";
     btnDelete.hidden = true;
@@ -359,7 +409,7 @@
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, data: currentData }),
+        body: JSON.stringify({ name, data: currentData, sections: currentSettings.pdfSections }),
       });
       if (!res.ok) throw new Error("PDF konnte nicht erstellt werden");
 
@@ -391,12 +441,70 @@
   // ---------------------------------------------------------------------
   // Hell-/Dunkelmodus
   // ---------------------------------------------------------------------
+  function applyTheme(theme) {
+    const t = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem("reinvest-theme", t);
+    currentSettings.theme = t;
+  }
+
   const themeToggle = document.getElementById("theme-toggle");
   themeToggle.addEventListener("click", () => {
     const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-    const next = current === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("reinvest-theme", next);
+    applyTheme(current === "light" ? "dark" : "light");
+    // Im Hintergrund als neuen Standard speichern, ohne den Nutzer zu unterbrechen.
+    persistSettings().catch(() => {});
+  });
+
+  // ---------------------------------------------------------------------
+  // Einstellungen: laden, anwenden, speichern
+  // ---------------------------------------------------------------------
+  async function loadSettings() {
+    try {
+      const res = await fetch("/api/settings");
+      if (!res.ok) throw new Error("Einstellungen konnten nicht geladen werden");
+      const saved = await res.json();
+      currentSettings = ReInvestSettings.mergeSettings(saved);
+    } catch (err) {
+      // Kein Server/DB erreichbar -> mit sinnvollen Defaults weiterarbeiten.
+      currentSettings = ReInvestSettings.defaultSettings();
+    }
+    // Nur anwenden, wenn der Nutzer an diesem Gerät noch keine eigene
+    // Theme-Wahl getroffen hat (localStorage hat sonst Vorrang).
+    if (!localStorage.getItem("reinvest-theme")) {
+      document.documentElement.setAttribute("data-theme", currentSettings.theme);
+      localStorage.setItem("reinvest-theme", currentSettings.theme);
+    } else {
+      currentSettings.theme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    }
+  }
+
+  async function persistSettings() {
+    const res = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(currentSettings),
+    });
+    if (!res.ok) throw new Error("Speichern fehlgeschlagen");
+    currentSettings = ReInvestSettings.mergeSettings(await res.json());
+    return currentSettings;
+  }
+
+  async function saveSettingsFromForm() {
+    applyTheme(settingsThemeSelect.value);
+    try {
+      await persistSettings();
+      settingsHint.style.color = "var(--green)";
+      settingsHint.textContent = `Gespeichert um ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+    } catch (err) {
+      settingsHint.style.color = "var(--red)";
+      settingsHint.textContent = "Fehler beim Speichern der Einstellungen.";
+    }
+  }
+
+  settingsForm.addEventListener("input", (e) => {
+    if (!e.target.name) return;
+    collectSettingsFieldChange(e.target);
   });
 
   // ---------------------------------------------------------------------
@@ -407,9 +515,12 @@
   document.getElementById("btn-save").addEventListener("click", saveCurrentObject);
   btnDelete.addEventListener("click", deleteCurrentObject);
   btnReport.addEventListener("click", downloadReport);
+  document.getElementById("btn-settings-open").addEventListener("click", showSettingsView);
+  document.getElementById("btn-settings-back").addEventListener("click", showListView);
+  document.getElementById("btn-settings-save").addEventListener("click", saveSettingsFromForm);
 
   // ---------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------
-  showListView();
+  loadSettings().then(showListView);
 })();

@@ -33,6 +33,17 @@ const ready = pool
       updated_at TIMESTAMPTZ NOT NULL
     )
   `)
+  .then(() =>
+    // Einzeilige Tabelle (id fest = 1) für die App-weiten Einstellungen
+    // (Theme, Standardwerte für neue Objekte, PDF-Abschnitte).
+    pool.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        id INTEGER PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL
+      )
+    `)
+  )
   .catch((err) => {
     console.error("Datenbank-Setup fehlgeschlagen:", err.message);
     process.exit(1);
@@ -78,4 +89,22 @@ async function deleteObject(id) {
   return rowCount > 0;
 }
 
-module.exports = { listObjects, getObject, createObject, updateObject, deleteObject };
+async function getSettings() {
+  await ready;
+  const { rows } = await pool.query("SELECT data FROM settings WHERE id = 1");
+  return rows[0] ? rows[0].data : null;
+}
+
+async function saveSettings(data) {
+  await ready;
+  const now = new Date().toISOString();
+  const { rows } = await pool.query(
+    `INSERT INTO settings (id, data, updated_at) VALUES (1, $1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = $2
+     RETURNING data`,
+    [JSON.stringify(data), now]
+  );
+  return rows[0].data;
+}
+
+module.exports = { listObjects, getObject, createObject, updateObject, deleteObject, getSettings, saveSettings };

@@ -17,6 +17,8 @@
   --yellow-soft: rgba(240, 180, 41, 0.14);
   --red: #f4515f;
   --red-soft: rgba(244, 81, 95, 0.14);
+  --input-bg: #17223a;
+  --input-border: rgba(79, 140, 255, 0.4);
   --radius: 12px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
@@ -38,6 +40,8 @@
   --yellow-soft: rgba(180, 83, 9, 0.1);
   --red: #d92d20;
   --red-soft: rgba(217, 45, 32, 0.08);
+  --input-bg: #f3f7ff;
+  --input-border: rgba(21, 94, 252, 0.35);
   --radius: 12px;
   --shadow: 0 8px 24px rgba(16, 19, 26, 0.06);
 }
@@ -198,14 +202,17 @@ main { padding: 24px 32px 64px; max-width: 1600px; margin: 0 auto; }
 .object-name-input {
   flex: 1;
   min-width: 220px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--card-border);
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
   border-radius: 8px;
   padding: 10px 14px;
   color: var(--text);
   font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.object-name-input:focus { outline: none; border-color: var(--accent); }
+.object-name-input:hover { border-color: var(--accent); }
+.object-name-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .save-hint { color: var(--green); font-size: 13px; min-height: 18px; margin: -8px 0 12px; }
 
@@ -311,15 +318,22 @@ main { padding: 24px 32px 64px; max-width: 1600px; margin: 0 auto; }
 .field input,
 .field select {
   width: 130px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  padding: 6px 8px;
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 8px;
+  padding: 7px 10px;
   color: var(--text);
   font-size: 13px;
+  font-weight: 600;
   text-align: right;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
-.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.field input:hover, .field select:hover { border-color: var(--accent); }
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 
 .field.output output {
   font-variant-numeric: tabular-nums;
@@ -369,12 +383,20 @@ output.ampel-rot { background: var(--red-soft); color: var(--red); }
 .invest-row input,
 .invest-row select {
   width: 100%;
-  background: var(--bg-elevated);
-  border: 1px solid var(--card-border);
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
   border-radius: 6px;
   padding: 5px 6px;
   color: var(--text);
   font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.invest-row input:hover, .invest-row select:hover { border-color: var(--accent); }
+.invest-row input:focus, .invest-row select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .warning-hint {

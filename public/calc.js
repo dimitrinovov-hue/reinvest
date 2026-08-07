@@ -22,10 +22,12 @@
   function defaultInput() {
     const today = new Date();
     const kaufjahr = today.getFullYear();
+    // Lokales Datum (nicht UTC), damit z. B. um Mitternacht kein falscher Tag entsteht.
+    const heuteIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     return {
       objekt: {
         adresse: "",
-        kaufdatum: `${kaufjahr}-01-01`,
+        kaufdatum: heuteIso,
         wohnflaeche: 60,
         kuerzel: "",
         stellplaetze: 0,
@@ -48,8 +50,8 @@
         kaltmieteGesamt: 500,
         stellplaetzeMiete: 0,
         sonstigeMiete: 0,
-        afaSatz: 0.025,
-        anteilGebaeude: 0.95,
+        afaSatz: 0.02,
+        anteilGebaeude: 0.85,
         mietausfallPct: 0,
         instandhaltungProQm: 0,
         kostensteigerung: 0.02,
@@ -65,9 +67,9 @@
         nichtUmlagefaehigDetails: [0, 0, 0, 0, 0],
       },
       finanzierung: {
-        darlehen1Pct: 0.8,
+        darlehen1Pct: 1,
         darlehen1Zins: 0.04,
-        darlehen1Tilgung: 0.02,
+        darlehen1Tilgung: 0.01,
         darlehen2Betrag: 0,
         darlehen2Zins: 0.02,
         darlehen2Tilgung: 0.02,
